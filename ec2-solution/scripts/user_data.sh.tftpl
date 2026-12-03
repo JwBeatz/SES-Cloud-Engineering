@@ -1,0 +1,46 @@
+#!/bin/bash
+
+set -euxo pipefail
+
+exec > >(tee /var/log/website-deployment.log) 2>&1
+
+# Install required packages
+dnf install -y nginx git rsync
+
+# Retrieve website source code
+git clone \
+  --depth 1 \
+  --branch "${github_branch}" \
+  "${github_repo}" \
+  /opt/website-source
+
+# Verify website source
+test -f "/opt/website-source/${website_path}/index.html"
+
+# Deploy website files
+rsync -av --delete \
+  --exclude='.git/' \
+  --exclude='.github/' \
+  --exclude='README.md' \
+  --exclude='readme.md' \
+  "/opt/website-source/${website_path}/" \
+  /usr/share/nginx/html/
+
+# Configure file permissions
+chown -R root:root /usr/share/nginx/html
+find /usr/share/nginx/html -type d -exec chmod 755 {} \;
+find /usr/share/nginx/html -type f -exec chmod 644 {} \;
+
+# Restore SELinux file contexts
+restorecon -RF /usr/share/nginx/html
+
+# Validate Nginx configuration
+nginx -t
+
+# Start Nginx
+systemctl enable --now nginx
+
+# Verify local website availability
+curl --fail --retry 5 http://localhost/
+
+echo "Website deployment completed successfully"
