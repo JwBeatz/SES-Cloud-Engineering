@@ -41,6 +41,9 @@ resource "aws_instance" "web" {
     aws_security_group.web.id
   ]
 
+  # SSM Instance profile
+  iam_instance_profile = var.iam_instance_profile
+
   user_data                   = var.user_data
   user_data_replace_on_change = true
 

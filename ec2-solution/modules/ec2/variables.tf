@@ -18,3 +18,9 @@ variable "instance_type" {
 variable "user_data" {
   type = string
 }
+
+variable "iam_instance_profile" {
+  description = "IAM instance profile attached to EC2"
+  type        = string
+  default     = null
+}
